@@ -1,0 +1,24 @@
+# Use UV for faster dependency resolution
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+
+WORKDIR /recipe_assistant
+
+# Copy only requirements to leverage Docker cache
+COPY requirements.txt /recipe_assistant/
+
+# Install PyTorch CPU-only versions first (much smaller and faster)
+RUN uv pip install --system --no-cache \
+    --index-url https://download.pytorch.org/whl/cpu \
+    torch torchvision torchaudio
+
+# Install other packages with UV pip (much faster than regular pip)
+RUN uv pip install --system --no-cache -r requirements.txt
+
+# Copy the rest of the application
+COPY . /recipe_assistant
+
+# Expose the port the app runs on
+EXPOSE 8000
+
+# Command to run the application
+CMD ["python", "fastapi-app.py"]
